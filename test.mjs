@@ -44,3 +44,30 @@ for(let i=0;i<finish*100;i++){
  if((d>=230&&d<=330)||d>=410)assert.ok(Math.abs(height(d))<1e-6)
 }
 console.log('OK')
+import {levels,selectLevel} from './race.js'
+import {credit,decode,unlocked,count} from './profile.js'
+let p=decode(null)
+assert.equal(unlocked(p,1),false)
+assert.equal(unlocked(decode(null,8651),1),true)
+assert.equal(decode(null,-1).courses['sto-01'].best,0)
+assert.throws(()=>decode('{"version":3}'))
+for(const l of levels){
+ selectLevel(l.index)
+ for(const fps of [10,30,60,90,120,144]){
+  const s=initial(true)
+  while(!s.ended)advance(s,1/fps,()=>{})
+  assert.deepEqual([s.d,s.hp,s.coins,score(s)],[l.finish,3,l.coins,[8651,9575,10801][l.index]])
+  assert.equal(credit(p,l,s,score(s)),0)
+ }
+ assert.equal(unlocked(p,l.index),true)
+ const won={auto:false,d:finish,hp:2,hits:1,coins:Math.ceil(.8*l.coins),ended:true}
+ const before=p.wallet
+ assert.equal(credit(p,l,won,1000),3)
+ assert.equal(credit(p,l,won,1000),0)
+ assert.equal(p.wallet,before+won.coins)
+ assert.equal(credit(p,l,{...won,credited:false,coins:1,hits:0,hp:3},900),4)
+ p=decode(JSON.stringify(p))
+ assert.equal(count(p.courses[l.id].stars),3)
+ assert.equal(p.courses[l.id].best,1000)
+ console.log(l.area,'OK')
+}

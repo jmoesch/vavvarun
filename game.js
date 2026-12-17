@@ -1,12 +1,28 @@
 import {motionSound} from './effects.js'
 import {getCoat,setCoat,coats} from './dog.js'
-import {pickupPosition,render,resize,zone,districts} from './city.js'
-import {initial,advance,input,finish,level,score,maxGap} from './race.js'
+import {loadCity,pickupPosition,render,resize,zone,districts} from './city.js'
+import {levels,initial,advance,input,finish,level,score,maxGap} from './race.js'
 const ui=document.querySelector('main')
 const el=id=>document.getElementById(id)
 let phase='menu',state=initial(),t=0,prev=0,delay=0,auto=false,record=0,sound=true,audio,swipe
-try{record=readRecord();sound=localStorage.sthlmSound!=='off'}catch{}
-function readRecord(){const n=Number(localStorage.sthlmUltra);return Number.isSafeInteger(n)&&n>0?n:0}
+import {decode,key,credit,unlocked,count} from './profile.js'
+let volatile=false,profile
+function readProfile(){return decode(localStorage.getItem(key),localStorage.sthlmUltra)}
+try{profile=readProfile()}catch{volatile=true;profile=decode(null)}
+record=profile.courses[level.id].best
+try{sound=localStorage.sthlmSound!=='off'}catch{}
+function saveWin(s,points){
+ if(!volatile)try{profile=readProfile()}catch{volatile=true}
+ const gained=credit(profile,level,s,points)
+ record=profile.courses[level.id].best
+ if(!volatile)try{
+  const value=JSON.stringify(profile)
+  localStorage.setItem(key,value)
+  if(localStorage.getItem(key)!==value)throw Error()
+  if(!level.index)localStorage.sthlmUltra=record
+ }catch{volatile=true}
+ return gained
+}
 function ping(f,d=.12,g=.045,wait=0){
  if(!audio||!sound)return
  let o=audio.createOscillator(),v=audio.createGain(),now=audio.currentTime+wait
@@ -20,10 +36,63 @@ const btn=(a,txt,hot=false)=>'<button data-act="'+a+'" class="'+(hot?'hot':'')+'
 function wardrobe(){
  return '<div class="wardrobe" role="group" aria-label="Pälsfärg">'+coats.map((c,i)=>'<button data-act="coat'+i+'" title="'+c+'" aria-label="'+c+'" aria-pressed="'+(i===getCoat())+'"><i></i></button>').join('')+'<span>'+coats[getCoat()]+'</span></div>'
 }
-function home(){
- phase='menu';state=initial();auto=false
+let picked=0
+function stars(mask){
+ return '<span class="stars" aria-label="'+count(mask)+' av 3 stjärnor">'+[1,2,4].map(b=>mask&b?'★':'☆').join(' ')+'</span>'
+}
+function mapView(i=level.index){
+ phase='map';picked=i;swipe=turn=null
+ const l=levels[i],stats=profile.courses[l.id],can=unlocked(profile,i)
+ const all=levels.reduce((n,x)=>n+count(profile.courses[x.id].stars),0)
+ const pins=[[47,52],[23,79],[76,23]]
  ui.className=''
- ui.innerHTML='<section class="hero"><div class="tag">Chihuahua Run &nbsp; / &nbsp; Ultra 3.4</div><h1>'+level.city+'</h1><p>'+level.area+' &nbsp; · &nbsp; '+finish+' m &nbsp; · &nbsp; '+level.light+'</p>'+wardrobe()+'<div class="actions">'+btn('run','Starta loppet &nbsp; →',true)+btn('demo','Visa banan')+'</div>'+(record?'<p>Rekord &nbsp; '+record+' poäng</p>':'')+'</section><div class="links">'+btn('help','Spelguide')+btn('sound',sound?'Ljud på':'Ljud av')+'</div>'
+ ui.innerHTML=`<div class="atlas"><section class="book">
+ <header><div><div class="tag">Stockholm &nbsp; / &nbsp; Äventyr</div><h2>Välj bana</h2></div>
+ <div class="balance">★ ${all}/9 &nbsp; ◈ ${profile.wallet}</div>${btn('home','Tillbaka')}</header>
+ <div class="spread"><div class="chart">
+ <svg viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">
+ <defs>
+ <pattern id="grid" width="72" height="51" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><rect width="72" height="51" fill="#355552"/><path d="M0 0H72V51H0Z M25 0V51M49 0V51M0 27H72" stroke="#52706a" stroke-width="2" fill="none"/></pattern>
+ </defs>
+ <g fill="url(#grid)" stroke="#86917c" stroke-width="2">
+ <path d="M-5 -5H605V97L560 124 459 96 385 97 393 48 358 66 339 112 252 126 197 99 104 144 -5 112Z"/>
+ <path d="M-4 295L94 306 132 295 235 287 302 303 370 277 487 318 600 309 604 404H-4Z"/>
+ <path d="M220 174L261 142 305 151 333 190 317 249 288 277 250 257 231 220Z"/>
+ <path d="M170 181L204 170 219 206 205 237 175 216Z"/>
+ <path d="M387 185L410 167 447 203 451 247 416 254 388 219Z"/>
+ <path d="M602 157L546 145 487 178 502 222 573 256 603 278Z"/>
+ </g>
+ <path d="M253 111L267 160M210 197L239 190M282 261L271 304M389 192L331 116M556 102L561 172" stroke="#aa9a77" stroke-width="7"/>
+ <g fill="#80b3bf" font-family="Georgia" font-style="italic" font-size="17"><text x="23" y="221">Riddarfjärden</text><text x="461" y="278">Saltsjön</text></g>
+ <path d="M282 208 Q273 293 138 316 Q106 220 189 158 T456 92" fill="none" stroke="#ffce87" stroke-width="3" stroke-dasharray="4 7" stroke-linecap="round"/>
+ </svg>
+ ${pins.map(([x,y],j)=>`<button data-act="pick${j}" aria-label="${levels[j].area}" class="pin ${i===j?'chosen':''}" style="left:${x}%;top:${y}%">${j+1}</button>`).join('')}
+ </div><div class="choices">${levels.map((x,j)=>`<button data-act="pick${j}" aria-pressed="${i===j}"><small>0${j+1}</small><strong>${x.area}</strong>${unlocked(profile,j)?stars(profile.courses[x.id].stars):'<small>Låst</small>'}</button>`).join('')}</div></div>
+ <div class="detail"><div><div class="tag">${l.area}</div><p>${l.light} · ${l.finish} m · ${l.coins} mynt</p>
+ <p>${can?(stats.best?'Rekord '+stats.best+' poäng':'Inget rekord ännu'):'Klara '+levels[i-1].area+' för att låsa upp.'}</p></div>
+ <div class="actions">${can?btn('play','Starta loppet',true):''}${btn('watch','Visa banan')}</div></div>
+ <footer>${volatile?'Sparning är inte tillgänglig. Framstegen gäller i den här fliken.':'★ Nå mål &nbsp; · &nbsp; ★ Minst 80 % av mynten &nbsp; · &nbsp; ★ Inga träffar'}</footer>
+ </section></div>`
+}
+function openLevel(i,show){
+ if(!levels[i]||(!show&&!unlocked(profile,i)))return
+ enable()
+ if(level.index===i)return start(show)
+ phase='loading';ui.innerHTML='<div class="load"><div class="tag">Stockholm · 0'+(i+1)+'</div><h2>'+levels[i].area+'</h2><i></i></div>'
+ setTimeout(()=>{
+  if(phase!=='loading'||window.gameFailed)return
+  loadCity(i);record=profile.courses[level.id].best
+  start(show)
+  if(document.hidden)pause()
+ },60)
+}
+
+function home(){
+ if(!unlocked(profile,level.index)){mapView();return}
+
+ phase='menu';state=initial();auto=false;turn=null
+ ui.className=''
+ ui.innerHTML='<section class="hero"><div class="tag">Chihuahua Run &nbsp; / &nbsp; Ultra 3.5.2</div><h1>'+level.city+'</h1><p>'+level.area+' &nbsp; · &nbsp; '+finish+' m &nbsp; · &nbsp; '+level.light+'</p>'+wardrobe()+'<div class="actions">'+btn('map','Välj bana &nbsp; →',true)+btn('run','Starta loppet')+'</div>'+(record?'<p>Rekord &nbsp; '+record+' poäng</p>':'')+'</section><div class="links">'+btn('demo','Visa banan')+btn('help','Spelguide')+btn('sound',sound?'Ljud på':'Ljud av')+'</div>'
  render(state,t,0,true)
 }
 function panel(small,title,copy,buttons){
@@ -95,6 +164,7 @@ function update(){
  ui.className=s.flash?'flash':''
 }
 function start(show){
+ if(!show&&!unlocked(profile,level.index))return mapView()
  lastStep=-1;nextWind=0;shown=0;lastCoin=-5;streak=0;enable();auto=show;state=initial(show);phase='run';swipe=null;hud();render(state,t,0);prev=performance.now();ping(520)
 }
 function pause(){
@@ -108,17 +178,34 @@ function resume(){
 }
 function result(){
  phase='result'
- let s=state,win=s.d>=finish,points=score(s),note=''
- if(win&&!auto){
-  try{
-   record=Math.max(record,readRecord())
-   if(points>record){localStorage.sthlmUltra=points;if(readRecord()!==points)throw Error()}
-  }catch{note='<p>Lokal lagring är spärrad. Rekordet kan försvinna vid omladdning.</p>'}
-  record=Math.max(record,points)
+ const s=state,win=s.d>=finish,points=score(s),next=levels[level.index+1]
+ let body='<p>'+Math.floor(s.d)+' m · '+s.time.toFixed(2).replace('.',',')+' s · '+s.coins+' / '+level.coins+' mynt</p>'
+ let actions=btn('map','Bankarta')
+ if(auto){
+  body+='<p>'+points+' poäng · Visningen påverkar inte dina framsteg.</p>'
+  if(unlocked(profile,level.index))actions=btn('run','Spela själv',true)+actions
+ }else{
+  if(win){
+   const gained=saveWin(s,points),mask=profile.courses[level.id].stars
+   body+=stars(mask)+'<p>+'+s.coins+' mynt · Saldo '+profile.wallet+'</p>'
+   if(next&&(gained&1))body+='<p>'+next.area+' är upplåst!</p>'
+   if(!next)body+='<p>Alla tre Stockholmsbanor avklarade!</p>'
+   if(volatile)body+='<p>Framstegen gäller bara i den här fliken.</p>'
+  }
+  body+='<p>'+points+' poäng · Rekord '+record+'</p>'
+  actions=(win&&next?btn('next','Nästa bana',true):'')+btn('run','Spela igen',!win||!next)+actions
  }
- panel(auto?'Automatisk visning':win?''+level.city+' · '+finish+' m':districts[zone(s.d)],auto?'Banan visad':win?'I mål!':'Nytt försök?',auto?'<p>'+s.coins+' mynt · '+points+' poäng</p><p>Visningen påverkar inte rekordet.</p>':'<p>'+Math.floor(s.d)+' m · '+s.time.toFixed(2).replace('.',',')+' s · '+s.coins+' / '+level.coins+' mynt</p><p>'+points+' poäng · Rekord '+record+'</p>'+note,btn('run',auto?'Spela själv':'Spela igen',true)+btn('home','Meny'))
+ panel(level.area+' · '+(auto?'Visning':'Bana '+(level.index+1)),auto?'Banan visad':win?'I mål!':'Nytt försök?',body,actions+btn('home','Meny'))
 }
 function action(k){
+ if(k==='map')return mapView()
+ if(k.startsWith('pick'))return mapView(+k.slice(-1))
+ if(k==='play'||k==='watch')return openLevel(picked,k==='watch')
+ if(k==='next')return openLevel(level.index+1,false)
+ if(k==='home'&&phase==='map'&&!unlocked(profile,level.index)){
+  loadCity(0);record=profile.courses[level.id].best
+ }
+
  if(k.startsWith('coat')&&phase==='menu'){
  setCoat(+k.slice(4));ui.querySelector('.wardrobe').outerHTML=wardrobe()
  return
@@ -134,7 +221,7 @@ function action(k){
  if(k==='pause')pause()
  if(k==='resume')resume()
  if(k==='restart'){phase='restart';panel('Starta om','Avbryta loppet?','<p>Resultatet från det pågående loppet försvinner.</p>',btn(auto?'demo':'run','Börja om',true)+btn('resume','Fortsätt'))}
- if(k==='help'){phase='help';panel('Spelguide','Genom stan','<p>Välj pälsfärg på startskärmen. Dra i sidled för att vrida hunden.</p><p>Varje mynt ger 25 poäng och varje hel meter ger 5. Vid målgång får du bonus för tid och kvarvarande liv. Svep åt sidan för att byta spår. Svep upp för hopp, en gång till för dubbelhopp och ner för att glida.</p><p>Hunden följer trapporna automatiskt. Hoppa över rött, glid under blått och undvik trälådor. Du har tre liv. Varje 20 mynt ger full sprint med tillfälligt skydd.</p><p>På dator fungerar pilar, WASD och mellanslag. Tryck E eller Skift för sprint och Esc för paus. Samla mynt och nå mål snabbt med liv kvar för fler poäng.</p>',btn('run','Starta',true)+btn('home','Tillbaka'))}
+ if(k==='help'){phase='help';panel('Spelguide','Genom stan','<p>Välj bana på kartan. Nå mål för att spara mynt och öppna nästa bana. Du får en stjärna vid mål, en för minst 80 % av mynten och en för noll träffar. Stjärnorna kan tas på skilda målgångar. Dra i sidled för att vrida hunden.</p><p>Varje mynt ger 25 poäng och varje hel meter ger 5. Vid målgång får du bonus för tid och kvarvarande liv. Svep åt sidan för att byta spår. Svep upp för hopp, en gång till för dubbelhopp och ner för att glida.</p><p>Hunden följer trapporna automatiskt. Hoppa över rött, glid under blått och undvik trälådor. Du har tre liv. Varje 20 mynt ger full sprint med tillfälligt skydd.</p><p>På dator fungerar pilar, WASD och mellanslag. Tryck E eller Skift för sprint och Esc för paus. Samla mynt och nå mål snabbt med liv kvar för fler poäng.</p>',btn('run','Starta',true)+btn('home','Tillbaka'))}
  if(k==='boost')move(k)
 }
 function move(k){
@@ -157,13 +244,13 @@ ui.onpointermove=e=>{
 ui.onpointerup=e=>{ui.onpointermove(e);swipe=null;turn=null};ui.onpointercancel=()=>{swipe=null;turn=null}
 onkeydown=e=>{if(window.gameFailed)return;
  if(e.repeat)return
- if(e.code==='Escape'){if(phase==='pause'||phase==='restart'||phase==='leave')resume();else if(phase==='help')home();else pause();return}
+ if(e.code==='Escape'){if(phase==='pause'||phase==='restart'||phase==='leave')resume();else if(phase==='map')action('home');else if(phase==='help')home();else pause();return}
  if(phase!=='run')return
  let k=({ArrowUp:'up',KeyW:'up',Space:'up',ArrowDown:'down',KeyS:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyE:'boost',ShiftLeft:'boost',ShiftRight:'boost'})[e.code]
  if(k){e.preventDefault();move(k)}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
-onresize=()=>{resize();render(state,t,0,phase==='menu'||phase==='help')}
+onresize=()=>{resize();render(state,t,0,phase==='menu'||phase==='help'||phase==='map')}
 function fx(a){
  if(sound&&audio&&['jump','double','duck','dive','land'].includes(a))motionSound(audio,a)
  if(a==='coin')reward()
@@ -219,6 +306,6 @@ function ambience(){
  if(state.time>=nextWind){
   nextWind=state.time+.41
   rustle(300+70*Math.sin(t),.021,.92)
-  if([3,5].includes(zone(state.d)))rustle(1250+360*Math.sin(t*2),.019,.84,.06)
+  if(level.index||[3,5].includes(zone(state.d)))rustle(1250+360*Math.sin(t*2),.019,.84,.06)
  }
 }

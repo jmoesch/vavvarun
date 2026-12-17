@@ -65,3 +65,41 @@ button:focus-visible{outline:2px solid white;outline-offset:3px}
 @media(max-height:460px){.wardrobe{margin:0 0 8px}.hero p:last-child{margin:6px 0 0}}
 .pauseIcon{display:inline-block;width:5px;height:14px;box-sizing:content-box;border-inline:4px solid currentColor;vertical-align:middle}
 .box{overflow-wrap:anywhere}.overlay *{touch-action:pan-y}.overlay .box{margin:auto}
+.atlas{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(130deg,#08101bf7,#0a1921d9);backdrop-filter:blur(8px);padding:max(12px,env(safe-area-inset-top)) 4vw max(12px,env(safe-area-inset-bottom));overflow-y:auto}
+.atlas,.atlas *{touch-action:pan-y}
+.book{width:min(100%,890px);margin:auto}
+.book header,.detail,.balance,.spread{display:flex;align-items:center;gap:16px}
+.book header{margin-bottom:20px}
+.book h2{margin:4px 0 0}
+.balance{margin-left:auto;color:var(--gold);font-weight:bold;white-space:nowrap}
+.spread{align-items:stretch}
+.chart{width:55%;position:relative;aspect-ratio:1.55;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 60% 40%,#234f65,#102a37);border:1px solid #e8c89455}
+.chart svg{width:100%;height:100%;position:absolute}
+.chart .pin{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:43px;min-height:43px;padding:0;background:#11202c;border:2px solid #ffcb89;box-shadow:0 5px 13px #0007;font-size:17px}
+.chart .chosen{background:var(--gold);color:#182330;box-shadow:0 0 0 6px #ffcf8636,0 6px 12px #0008}
+.choices{flex:1;display:grid;gap:8px}
+.choices button{display:flex;align-items:center;gap:12px;border-radius:12px;text-align:left;background:#172634}
+.choices button[aria-pressed=true]{border-color:#f7bd78;background:#353133}
+.choices small{color:#e6caaa;font-size:13px}
+.choices strong{font:normal clamp(17px,2.1vw,24px) Georgia;flex:1}
+.stars{color:#ffc474;white-space:nowrap;font-size:17px}
+.box .stars{font-size:30px;display:block;margin-top:12px}
+.detail{margin:20px 0 14px;justify-content:space-between}
+.detail p{margin:4px 0 0}
+.book footer{font-size:13px;color:#dac8ad;border-top:1px solid #ffffff25;padding-top:12px}
+.box .actions{margin-top:16px}
+.distance{min-width:0}.distance strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+@media(max-width:750px){
+.book header,.spread{gap:9px}.book header{margin-bottom:10px}.book header button{padding:7px 10px;min-height:37px}.balance{font-size:12px}.book .tag{font-size:9px}.book h2{font-size:30px}
+.choices button{padding:9px;gap:8px}.detail{margin:12px 0}.detail .actions{gap:5px}.detail button{padding:8px 11px}.book footer{font-size:11px}
+}
+@media(max-width:640px) and (orientation:portrait){
+.spread,.detail{display:grid;grid-template-columns:100%;gap:10px}.chart{width:100%;aspect-ratio:1.76}.choices{gap:6px}.choices button{min-height:50px;padding:8px 15px}.detail button{flex:1}.detail p{font-size:13px}.book footer{line-height:1.6}
+}
+@media(max-height:500px){
+.book header{margin-bottom:8px}.book header h2{font-size:25px}.chart{aspect-ratio:auto;width:48%}.choices{gap:4px}.choices button{min-height:42px;padding:7px 11px}.detail{margin:8px 0}.detail p{font-size:12px;margin:0}.book footer{padding-top:6px}
+}
+@media(max-width:460px){.distance span{float:none;display:block}.links button{padding:6px 10px}.links{gap:4px}.distance strong{font-size:11px}}
+@media(max-width:365px) and (max-height:620px) and (orientation:portrait){
+.chart{aspect-ratio:2.16}.choices button{min-height:43px;padding:6px 9px}.book header{margin-bottom:6px}.book h2{font-size:25px}.book .tag{letter-spacing:.11em}.detail{margin:8px 0;gap:6px}.detail p{margin:1px 0}.book footer{padding-top:6px}.atlas{padding:9px 3vw}
+}
