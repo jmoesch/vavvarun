@@ -33,6 +33,7 @@ export function input(s,k){
 export function tick(s,dt,event){
  if(s.ended)return
  const v=(9.3+2.9*s.d/finish)*(s.boost?1.39:1)
+ dt=Math.min(dt,(finish-s.d)/v)
  if(s.auto){
  let next=gates.find(g=>g[0]>s.d-.6)
  if(next){
@@ -61,5 +62,24 @@ export function tick(s,dt,event){
  if(!s.hp){s.ended=true;return}
  }
  }
- if(s.d>=finish){s.d=finish;s.ended=true;event('win')}
+ if(s.d>=finish-1e-9){s.d=finish;s.ended=true;event('win')}
+}
+
+export const districts=['Stortorget','Köpmangatan','Österlånggatan','Skeppsbron','Slottsbacken','Strömmen']
+const starts=[0,70,150,230,330,410]
+export function zone(d){let i=0;while(i+1<starts.length&&d>=starts[i+1])i++;return i}
+export const level={id:'sto-01',city:'Stockholm',area:'Gamla stan',light:'Skymning',coins:items.filter(i=>i.type==='coin').length}
+export function score(s){
+ return Math.floor(s.d)*5+s.coins*25+(s.d>=finish?s.hp*300+Math.round(100000/s.time):0)
+}
+// Active seconds. A long interruption never advances the player blindly.
+export const maxGap=.5
+export function advance(s,seconds,event){
+ if(seconds>maxGap)return false
+ while(seconds>1e-10&&!s.ended){
+  const dt=Math.min(.01,seconds)
+  tick(s,dt,event)
+  seconds-=dt
+ }
+ return true
 }

@@ -44,7 +44,7 @@ sun.position.set(6,7,3);sun.intensity=1.22;sun.color.setHex(0xffd9ab)
 rim.position.set(-3,4,-7);rim.color.setHex(0xffbb70);rim.intensity=2.4
 scene.fog=new T.FogExp2(0x655f70,.018)
 const loader=new T.TextureLoader()
-const [facades,horizon,cobbles,stucco]=await Promise.all(['fasader.png','fjard.png','cobblestone_floor_05.jpg','plastered_wall_02.jpg'].map(f=>loader.loadAsync(f)))
+const [facades,horizon,cobbles,stucco]=await Promise.all(['fasader.png','fjard.png','cobblestone_floor_05.jpg','plastered_wall_02.jpg'].map(f=>loader.loadAsync(window.paint?.[f]??f).catch(()=>{throw Error('Kunde inte läsa bilden '+f+'. Kontrollera att filen finns och är hel.')})))
 for(let tex of [facades,horizon,cobbles,stucco]){tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())}
 for(let tex of [cobbles,stucco])tex.wrapS=tex.wrapT=T.RepeatWrapping
 const town=group(),sky=new T.Mesh(new T.CylinderGeometry(106,106,116,100,1,true,PI*.415,PI*1.17),new T.MeshBasicMaterial({map:horizon,side:T.DoubleSide,fog:false}))
@@ -57,10 +57,10 @@ const track=d=>4.8*sin(d*.046)+3.5*sin(d*.027+.3)+1.2*sin(d*.077)
 const angle=d=>-Math.atan((track(d+.5)-track(d-.5)))
 const quay=d=>d>=230&&d<330||d>=410
 const width=d=>quay(d)?4.9:d>=70&&d<150||d>=330&&d<410?4.1:d<70?9.3:6.4
-const length=480
+import {finish as length,zone,districts,items} from './race.js'
 function strip(wet){
  let xyz=[],uv=[],indices=[]
- for(let i=0;i<570;i++){
+ for(let i=0;i<length+90;i++){
  let d=i-24,x=track(d),edge=quay(d)?4.48:20
  for(let side of [-1,1]){
  let a=wet?(side<0?edge:150):side<0?(d>=410?-4.48:-32):edge
@@ -164,7 +164,7 @@ function plaque(text,large=false){
  }),side:T.DoubleSide})
 }
 const signs=['BAGERI','CAFÉ 17','BOKHANDEL','KROGEN','BLOMMOR','GALLERI','BRÖD & VIN','KAFFE'].map(s=>plaque(s))
-const roads=['Stortorget','Köpmangatan','Österlånggatan','Skeppsbron','Slottsbacken','Strömmen'].map(s=>plaque(s,true))
+const roads=districts.map(s=>plaque(s,true))
 const iron=0x20232b,brass=0xc2833a,creamStone=0xcdac88
 const places=[]
 const masonry=new T.MeshLambertMaterial({map:stucco,color:0x997965,side:T.DoubleSide})
@@ -280,8 +280,6 @@ function arch(g,l){
  for(let j=-4;j<=4;j++)B(l,0xffbd66,j*1.12,8.4,1.87,.48,1.12,.08)
  B(g,iron,0,9.78,0,11.62,.27,4.2)
 }
-function zone(d){return d<70?0:d<150?1:d<230?2:d<330?3:d<410?4:5}
-export const districts=['Stortorget','Köpmangatan','Österlånggatan','Skeppsbron','Slottsbacken','Strömmen']
 const paving=new T.MeshStandardMaterial({map:cobbles,bumpMap:cobbles,bumpScale:.036,color:0x9ca5ba,roughness:.72})
 function pavement(root,x,w){
  let p=new T.PlaneGeometry(w,10.43)
@@ -368,7 +366,7 @@ rain.frustumCulled=false;scene.add(rain)
 const targetPoint=new T.Vector3(),desired=new T.Vector3()
 export function render(s,t,dt,menu=false){
  let {d,x,y,slide,inv,boost,step}=s,v=track(d),tilt=angle(d)
- clock.value=t;course(s,t);life(s,t,menu)
+ updatePanels(d);clock.value=t;course(s,t);life(s,t,menu);street(s.d,s.time,menu?t:0)
  for(let [dist,obj] of blocks)obj.visible=dist>d-16&&dist<d+(obj.children.length===2?101:76)
  ships.forEach((g,j)=>{g.position.y=.095*sin(t+j);g.rotation.z=.036*sin(t*.71+j)})
  pose(t,s,menu,dt);shadow.material.opacity=Math.max(0,1-y*.34)
@@ -416,8 +414,8 @@ export function render(s,t,dt,menu=false){
  renderer.setRenderTarget(main);renderer.render(scene,camera)
  renderer.setRenderTarget(null);renderer.render(post,lens)
 }
-export {zone,track,angle,length}
-import {items} from './race.js'
+export {districts,zone,track,angle,length}
+
 const route=[],metal=new T.MeshStandardMaterial({color:0xfbbf5d,metalness:.18,roughness:.25})
 const rimCoin=new T.TorusGeometry(.164,.019,6,24)
 let token=new T.Group()
@@ -519,4 +517,136 @@ function course(s,t){
 export function pickupPosition(){
  let p=new T.Vector3(dog.position.x,dog.position.y+.93,dog.position.z).project(camera)
  return [(p.x+1)*innerWidth/2,(1-p.y)*innerHeight/2]
+}
+
+// Pavement traffic. Local forward is -Z. Legs pivot from the hip.
+const walkers=[]
+function person(start,side,speed,coat,accent,umbrella=false,cycle=false){
+ const root=group(),body=group(root),torso=group(body),legs=[],arms=[]
+ const skin=start%3?0xc68a69:0x885640,jeans=start%2?0x232e41:0x42353a
+ const h=cycle?1:.92+(start%7)*.022
+ root.scale.setScalar(h)
+ const hip=cycle?.96:.86
+ L(torso,coat,0,hip+.26,0,.24,.355,.17)
+ D(torso,coat,0,hip+.15,0,.202,.4,.15)
+ L(torso,skin,0,hip+.73,-.025,.119,.162,.13)
+ L(torso,0x382827,0,hip+.776,.019,.132,.135,.122)
+ L(torso,accent,0,hip+.847,0,.137,.085,.144)
+ D(torso,accent,0,hip+.81,0,.138,.04,.14)
+ L(torso,accent,0,hip+.555,0,.19,.083,.176)
+ B(torso,accent,.085,hip+.445,-.165,.094,.245,.042,-.13)
+ if(cycle){
+  let bikeGroup=group(root);bike(bikeGroup,0,0);bikeGroup.position.y=-.088;merge(bikeGroup)
+  torso.rotation.x=-.26;torso.position.z=.25;torso.position.y=.045
+  L(torso,0x433434,0,hip+.32,.16,.19,.22,.11)
+ }
+ if(umbrella){
+  D(torso,iron,.265,1.53,-.185,.014,1.05,.012)
+  C(torso,accent,.12,2.025,-.09,.72,.26,.72)
+  D(torso,accent,.12,1.901,-.09,.717,.038,.717)
+  D(torso,iron,.12,2.15,-.09,.02,.094,.02)
+ }
+ merge(torso)
+ for(const a of [-1,1]){
+  const thigh=group(root,a*.102,hip,0),shin=group(thigh,0,-.415,0)
+  const upper=group(thigh)
+  D(upper,jeans,0,-.202,0,.092,.424,.085);merge(upper)
+  D(shin,jeans,0,-.19,0,.072,.406,.067)
+  L(shin,0x251e20,0,-.399,-.04,.086,.055,.15)
+  B(shin,0xb49b81,0,-.426,-.04,.146,.028,.235);merge(shin)
+  const arm=group(body,a*.227,hip+.46,cycle?-.117:0)
+  L(arm,coat,0,-.155,0,.081,.235,.093)
+  L(arm,coat,0,-.423,-.052,.07,.155,.073,0,.37)
+  L(arm,skin,0,-.56,-.11,.056,.079,.062)
+  merge(arm);legs.push([thigh,shin]);arms.push(arm)
+ }
+ const shade=shadow.clone();shade.position.y=.018;shade.scale.set(.93,cycle?2.16:.75,1);root.add(shade)
+ walkers.push({root,body,legs,arms,side,speed,start,cycle,umbrella,h})
+}
+person(18,1,-1.19,0x954335,0xd99029,true)
+person(16,-1,1.05,0x253546,0xb84132,true)
+person(30,-1,-1.33,0xb87534,0x334a4c)
+person(39,1,1.26,0x244546,0xd6ac87)
+person(54,-1,-1.04,0x693339,0xceb797,true)
+person(61,1,-1.45,0x293d54,0x986633)
+person(8,-1,3.54,0x345863,0xdd8f37,false,true)
+person(240,1,1.14,0x934135,0xe5b264)
+person(260,-1,-1.15,0x343b55,0xd88229)
+person(275,1,-1.37,0x285654,0xb2372a,true)
+person(291,1,1.25,0xaa6325,0x312438)
+person(318,1,-1.04,0x465269,0xdeb675)
+person(306,-1,-4.04,0x93382a,0xe0b14f,false,true)
+const launch=group(),hull=group(launch),wake=group(launch)
+L(hull,0x15435b,0,.12,0,1.22,.62,3.32)
+L(hull,0xf2e5ce,0,.42,0,1.17,.40,3.26)
+B(hull,0x384353,0,1.02,-.26,1.65,.72,2.24)
+B(hull,0xeed6aa,0,1.43,-.26,1.94,.13,2.65)
+D(hull,iron,0,1.85,0,.036,.87,.036)
+for(let sign of [-1,1]){
+ for(let j=0;j<3;j++)B(hull,0xffbd63,sign*.835,1.06,j*.67-.96,.04,.47,.54)
+ for(let j=0;j<46;j++)L(wake,0xd3cacc,sign*(.87+j*.062+sin(j*3)*.14),0,j*.22+.2,.14,.026,.29)
+}
+merge(hull);merge(wake,new T.MeshBasicMaterial({transparent:true,opacity:.46,vertexColors:true,depthWrite:false}))
+function street(d,time,idle){
+ for(const {root,body,legs,arms,side,speed,start,cycle,umbrella,h} of walkers){
+  const quaySide=start>200,elapsed=time-(quaySide?23:0)
+  const pos=start+speed*elapsed
+  root.visible=pos>d-7&&pos<d+47&&pos>(quaySide?232:2)&&pos<(quaySide?328:69)
+  if(!root.visible)continue
+  let lateral=cycle?2.72:quaySide?(side>0?2.95:2.79):5.81
+  root.position.set(track(pos)+side*lateral,cycle||quaySide?.006:.112,-pos)
+  root.rotation.y=angle(pos)+(speed<0?PI:0)
+  let a=elapsed*Math.abs(speed)*(cycle?1.54:4.54/h)+start
+  body.position.y=.024*Math.sin(a)**2+.006*sin(idle*2+start)
+  for(let i=0;i<2;i++){
+   let f=a+i*PI,[leg,knee]=legs[i]
+   // Solve two equal segments to meet planted feet or circular pedals.
+   let z=cycle?.17+.16*cos(f):.317*sin(f)
+   let y=cycle?.596+.16*sin(f):.813-.118*Math.max(0,cos(f))-.063*sin(f)**2
+   let bend=Math.acos(Math.min(1,Math.hypot(y,z)/.83))
+   leg.rotation.x=Math.atan2(z,y)+bend
+   knee.rotation.x=-2*bend
+   arms[i].rotation.x=cycle?.81:umbrella&&i?.16:-.37*sin(f)
+  }
+ }
+ launch.visible=d>220&&d<294
+ if(launch.visible){
+  let pos=291-2.28*(time-26)
+  launch.position.set(track(pos)+8,-.32+.045*sin(time*3),-pos)
+  launch.rotation.y=angle(pos)+PI;launch.rotation.z=.034*sin(time*2)
+  wake.position.y=.055-.04*sin(time*3);wake.scale.x=1+.07*sin(time*6)
+ }
+}
+
+// Upload repeated building panels and pavement shadows in batches.
+// Keep the original groups intact for the block visibility test.
+const batches=new Map()
+for(const [dist,root] of blocks){
+ root.updateMatrixWorld(true)
+ for(const q of root.children){
+  if(q.geometry!==plane)continue
+  if(!batches.has(q.material))batches.set(q.material,{panels:[]})
+  batches.get(q.material).panels.push([dist,q.matrixWorld.clone()])
+  q.visible=false
+ }
+}
+for(const [material,b] of batches){
+ b.mesh=new T.InstancedMesh(plane,material,b.panels.length)
+ b.mesh.frustumCulled=false
+ b.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ scene.add(b.mesh)
+}
+let previousBlock
+function updatePanels(d){
+ let block=Math.floor((d-21)/10)*100+Math.ceil((d+71)/10)
+ if(previousBlock===block)return
+ previousBlock=block
+ for(const {mesh,panels} of batches.values()){
+  let count=0
+  for(const [dist,matrix] of panels)
+   if(dist>d-16&&dist<d+76)mesh.setMatrixAt(count++,matrix)
+  mesh.count=count
+  mesh.visible=!!count
+  mesh.instanceMatrix.needsUpdate=true
+ }
 }

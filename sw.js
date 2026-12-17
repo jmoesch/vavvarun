@@ -1,5 +1,5 @@
 const prefix = 'chihuahua-run:' + self.registration.scope + ':';
-const current = prefix + '3.2.0';
+const current = prefix + '3.3.0';
 const files = ['./','index.html','game.js','style.css','city.js','dog.js','race.js','three.js','fasader.png','fjard.png','cobblestone_floor_05.jpg','plastered_wall_02.jpg'];
 const urls = new Set(files.map(path => new URL(path,self.registration.scope).href));
 self.addEventListener('install', event => event.waitUntil((async () => {

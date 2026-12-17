@@ -1,7 +1,23 @@
 <!doctype html><html lang="sv"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#111822"><title>Chihuahua Run • Stockholm Ultra 3.2</title>
+<meta name="theme-color" content="#111822"><title>Chihuahua Run • Stockholm Ultra 3.3</title>
 <link rel="stylesheet" href="style.css"></head>
 <body><canvas aria-hidden="true"></canvas><main><div class="load"><div class="tag">CHIHUAHUA RUN &nbsp; / &nbsp; ULTRA</div><h2>Stockholm</h2><i></i><p>Förbereder kvällsloppet…</p></div></main>
-<script>window.addEventListener('error',e=>{if(e.message)document.querySelector('main').textContent='Kunde inte starta spelet. Kontrollera WebGL 2. '+e.message});</script>
-<script type="module" src="game.js"></script></body></html>
+<script>
+function fail(error){
+ if(window.gameFailed)return
+ window.gameFailed=true
+ clearTimeout(window.loadTimer)
+ const ui=document.querySelector('main')
+ ui.className=''
+ ui.innerHTML='<div class="overlay"><div class="box" role="alert"><h2>Spelet avbröts</h2><p></p><button class="hot">Försök igen</button></div></div>'
+ const message=String(error?.message||error||'Okänt fel')
+ ui.querySelector('p').textContent=/WebGL/i.test(message)?'WebGL kunde inte starta eller tappade kontakten med grafiken. Kontrollera hårdvaruacceleration och försök igen.':/module|import/i.test(message)?'Kunde inte hämta spelkoden. Kontrollera anslutningen och att alla filer finns. '+message:message
+ ui.querySelector('button').onclick=()=>location.reload()
+}
+addEventListener('error',e=>fail(e.error||e.message))
+addEventListener('unhandledrejection',e=>fail(e.reason))
+document.querySelector('canvas').addEventListener('webglcontextlost',e=>{e.preventDefault();fail('WebGL')})
+window.loadTimer=setTimeout(()=>fail('Laddningen tog mer än 45 sekunder. Kontrollera anslutningen.'),45000)
+</script>
+<script type="module">import('./game.js').catch(fail)</script></body></html>

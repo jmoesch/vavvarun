@@ -64,3 +64,4 @@ button:focus-visible{outline:2px solid white;outline-offset:3px}
 @media(max-aspect-ratio:1/1){.hero{background:linear-gradient(0deg,#070e17fc,#091221a8 33%,transparent 62%);padding-bottom:var(--bot)}.wardrobe{margin:-4px 0 14px}.hero p:last-child{margin:8px 0 0}}
 @media(max-height:460px){.wardrobe{margin:0 0 8px}.hero p:last-child{margin:6px 0 0}}
 .pauseIcon{display:inline-block;width:5px;height:14px;box-sizing:content-box;border-inline:4px solid currentColor;vertical-align:middle}
+.box{overflow-wrap:anywhere}.overlay *{touch-action:pan-y}.overlay .box{margin:auto}
