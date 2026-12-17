@@ -53,18 +53,26 @@ horizon.repeat.x=-1;horizon.offset.x=1
 const mirror=new T.PerspectiveCamera(),target=new T.WebGLRenderTarget(800,450,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
 const main=new T.WebGLRenderTarget(800,450,{samples:2})
 const clock={value:0},cursor={value:0}
-const track=d=>4.8*sin(d*.046)+3.5*sin(d*.027+.3)+1.2*sin(d*.077)
+import {track,height,stairs} from './race.js'
 const angle=d=>-Math.atan((track(d+.5)-track(d-.5)))
 const quay=d=>d>=230&&d<330||d>=410
 const width=d=>quay(d)?4.9:d>=70&&d<150||d>=330&&d<410?4.1:d<70?9.3:6.4
 import {finish as length,zone,districts,items} from './race.js'
 function strip(wet){
  let xyz=[],uv=[],indices=[]
- for(let i=0;i<length+90;i++){
- let d=i-24,x=track(d),edge=quay(d)?4.48:20
+ const samples=[]
+ for(let d=-24;d<length+66;d++){
+  samples.push(d)
+  if(!wet){
+   if(stairs.some(([a,n])=>d>=a&&d<a+n))samples.push(d+.46,d+.54)
+   else samples.push(d+.5)
+  }
+ }
+ for(let i=0;i<samples.length;i++){
+ let d=samples[i],x=track(d),edge=quay(d)?4.48:20
  for(let side of [-1,1]){
  let a=wet?(side<0?edge:150):side<0?(d>=410?-4.48:-32):edge
- xyz.push(x+a,wet?-.32:0,-d);uv.push(x+a,d)
+ xyz.push(x+a,wet?-.32:height(d),-d);uv.push(x+a,d)
  }
  if(i){let a=2*i;indices.push(a-2,a-1,a,a,a-1,a+1)}
  }
@@ -88,6 +96,7 @@ function strip(wet){
  float phase=fract(clock*1.7+hash(floor(q)));
  vec2 dr=fract(q)-.5;
  float wave=sin(76.*(length(dr)-phase*.42))*exp(-abs(length(dr)-phase*.42)*27.)*(1.-phase);
+ if((p.y>110. && p.y<120.) || (p.y>200. && p.y<210.))wave=0.;
  float lod=1.95-pool*1.55;
  vec2 warp=n*vec2(.14,.37)+dr*wave*.015;
  if(water>.5){
@@ -95,7 +104,7 @@ function strip(wet){
  lod=1.1;
  }
  vec3 ref=textureLod(reflected,clamp(screen+warp,vec2(.002),vec2(.998)),lod).rgb;
- float fresnel=pow(1.-clamp(cameraPosition.y/dist,0.,1.),3.);
+ float fresnel=pow(1.-clamp((cameraPosition.y-world.y)/dist,0.,1.),3.);
  vec3 col=stone*vec3(.255,.292,.36)*(.9+.75*n.x+.54*n.y);
  col+=ref*(.14+.27*fresnel+.24*pool)*(.42+smoothstep(.01,.12,l)*.66);
  if(water>.5)col=ref*.67+vec3(.009,.027,.05);
@@ -290,11 +299,82 @@ function pavement(root,x,w){
 const occlusion=new T.MeshBasicMaterial({map:shadow.material.map,transparent:true,opacity:.93,depthWrite:false})
 function shadeAt(root,x,z,w,h){quad(root,occlusion,x,.118,z,w,h,0,-PI/2)}
 
+function gallery(root,g,l,stone){
+ const trim=stone?0xc0ad8e:0xb76a4a
+ for(let side of [-1,1]){
+  B(g,stone?0x827567:0x864531,side*7.12,5,0,6.12,10.05,10.12)
+  quad(root,fascia[stone?1:2],side*7.45,5.08,5.075,6.32,10.16)
+  B(g,iron,side*7.21,10.12,0,6.42,.26,10.26)
+  B(g,stone?0x7d7469:0x813f32,side*3.86,2,0,1.22,4.4,10.06)
+  for(let z of [-3.3,0,3.3]){
+   B(g,iron,side*3.23,1.94,z,.15,2.52,1.83)
+   for(let j=-1;j<=1;j++)for(let row=0;row<4;row++)
+    B(l,stone?0xffd294:0xffad59,side*3.145,1.1+row*.54,z+.51*j,.04,.48,.444)
+   B(g,trim,side*3.2,.72,z,.27,.15,2.11)
+  }
+ }
+ for(let i=0;i<20;i++){
+  const a=PI*(i+.5)/20
+  B(g,stone?0x686467:0x693934,3.53*cos(a),3.51+3.53*sin(a),0,.64,.59,10.1,a)
+ }
+ for(let z of [-4.93,-1.65,1.65,4.93]){
+  for(let side of [-1,1]){
+   B(g,trim,3.28*side,1.78,z,.53,3.69,.42)
+   B(g,trim,3.28*side,3.48,z,.75,.22,.71)
+   B(g,trim,3.28*side,.25,z,.66,.5,.61)
+  }
+  for(let i=0;i<19;i++){
+   let a=PI*(i+.5)/19
+   B(g,i%2?trim:0x90735e,3.3*cos(a),3.5+3.3*sin(a),z,.54,.56,.45,a)
+  }
+ }
+ for(let z of [-3.3,0,3.3]){
+  D(g,iron,0,6.12,z,.035,1.28,.035)
+  D(g,brass,0,5.63,z,.36,.15,.36)
+  D(l,0xffcb71,0,5.32,z,.236,.53,.236)
+  D(g,iron,0,5.02,z,.29,.098,.29)
+  glow(root,0,5.3,z,3.45)
+  quad(root,pools,0,.022,z,6,5,0,-PI/2)
+ }
+ B(g,stone?0x89786a:0x804332,0,8.5,0,11,3.09,10.15)
+ B(g,iron,0,10.1,0,11.67,.31,10.56)
+ for(let i=-4;i<=4;i++)B(l,0xffce8a,1.14*i,8.59,5.09,.56,1.34,.08)
+}
+// Keep the pavement on the grade while the treads on the road are individually modelled.
+function fitBlock(root,d){
+ root.position.y=height(d,true)
+ root.updateMatrix()
+ const slope=(height(d+5,true)-height(d-5,true))/10
+ const m=root.matrix.elements
+ m[1]=-slope*m[2];m[9]=-slope*m[10]
+ root.matrixAutoUpdate=false
+}
+function stairDetail(a,n,rise){
+ const root=group(),g=group(root),lights=group(root)
+ for(let i=0;i<n;i++){
+  const d=a+i+.5,h=height(d,true)
+  B(g,0x645b55,track(d),h,-d,6.23,.155,.078)
+  B(g,0xc0ab88,track(d),h+.081,-d-Math.sign(rise)*.083,6.24,.016,.136)
+  for(let side of [-1,1]){
+   let x=track(d)+side*2.965
+   B(g,0x50443e,x,h+.065,-d,.205,.29,1.05,0,Math.atan(rise),angle(d))
+   if(i%2===0){
+    D(g,iron,x,h+.53,-d,.046,.99,.046)
+    L(lights,0xffc167,x,h+1.055,-d,.075,.09,.075)
+   }
+   B(g,brass,x,h+1,-d,.079,.081,1.09,0,Math.atan(rise),angle(d))
+  }
+ }
+ merge(g);merge(lights,flat);blocks.push([a+n/2,root])
+}
+
 const blocks=[]
+for(const a of stairs)stairDetail(...a)
 for(let k=-1;k<54;k++){
  let d=k*10+5,sid=k+2,root=group(scene,track(d),0,-d),g=group(root),l=group(root),w=width(d)
- root.rotation.y=angle(d);blocks.push([d,root])
+ root.rotation.y=angle(d);fitBlock(root,d);blocks.push([d,root])
  for(let s of [-1,1]){
+ if(k===11||k===20)continue
  let waterside=quay(d)&&(s===1||d>=410)
  if(waterside){pier(g,s,-5);if(sid%3===0)lantern(root,g,l,3.45*s,2);continue}
  let x=w*s
@@ -312,13 +392,14 @@ for(let k=-1;k<54;k++){
  if(sid%3===0)bike(g,s*3.59,-.76)
  }
  }
- if(!quay(d)&&sid%3===0)strings(g,l,w,1.62)
+ if(k!==11&&k!==20&&!quay(d)&&sid%3===0)strings(g,l,w,1.62)
+ if(k===11||k===20)gallery(root,g,l,k===20)
  if([7,14,22,33,40].includes(k))arch(g,l)
  for(let j=0;j<32;j++)B(g,[0xb67427,0xb34620,0xd78b25][j%3],(rnd()>.5?1:-1)*(.6+rnd()*2.49),.014,rnd()*10-5,.084,.013,.15,0,0,rnd()*6)
  merge(g);merge(l,flat)
 }
 function tower(d,x){
- let root=group(scene,track(d)+x,0,-d),g=group(root),l=group(root)
+ let root=group(scene,track(d)+x,height(d),-d),g=group(root),l=group(root)
  B(g,0x844732,0,9,0,6,18,6)
  for(let y of [16,18,22,25])B(g,0x423e38,0,y,0,6.51,.44,6.51)
  B(g,0x3f4c46,0,21.5,0,5.4,7,5.4)
@@ -363,36 +444,55 @@ let drops=new Float32Array(660*6),rainGeo=new T.BufferGeometry()
 rainGeo.setAttribute('position',new T.BufferAttribute(drops,3))
 let rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xbad2ef,transparent:true,opacity:.22,depthWrite:false}))
 rain.frustumCulled=false;scene.add(rain)
+const covered=d=>(d>=110&&d<=120)||(d>=200&&d<=210)
+function grade(d){
+ return (height(d+1,true)-height(d-1,true))*.5
+}
+function eyeLevel(d){
+ return (height(d-3,true)+2*height(d,true)+height(d+3,true))*.25
+}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const targetPoint=new T.Vector3(),desired=new T.Vector3()
 export function render(s,t,dt,menu=false){
  let {d,x,y,slide,inv,boost,step}=s,v=track(d),tilt=angle(d)
+ const floorY=height(d,true),bank=track(d+5)+track(d-5)-2*v
+ const motion=reduced.matches?0:1,fall=Math.sin(Math.PI*s.land/.19)
  updatePanels(d);clock.value=t;course(s,t);life(s,t,menu);street(s.d,s.time,menu?t:0)
  for(let [dist,obj] of blocks)obj.visible=dist>d-16&&dist<d+(obj.children.length===2?101:76)
  ships.forEach((g,j)=>{g.position.y=.095*sin(t+j);g.rotation.z=.036*sin(t*.71+j)})
  pose(t,s,menu,dt);shadow.material.opacity=Math.max(0,1-y*.34)
+ dog.position.y+=floorY
+ dog.rotation.order='YXZ'
+ dog.rotation.x=menu?0:-Math.atan(grade(d))*.88
  dog.position.x=v+x;dog.position.z=-d;dog.rotation.y+=tilt
- shadow.position.set(v+x,.029,-d);shadow.rotation.z=tilt
+ shadow.position.set(v+x,floorY+.036,-d);shadow.rotation.x=-PI/2+Math.atan(grade(d));shadow.rotation.z=tilt
  let a=camera.aspect,gap=Math.max(4.36,2.61/a)
+ const duck=slide?Math.min(1,slide*6,(.81-slide)*8):0
+ const tunnel=Math.max(0,...[110,200].map(a=>Math.min(1,(d-a+7)/7,(a+13-d)/5)))
+ if(!menu)gap+=motion*((boost?.52:0)-.39*tunnel+.14*y)
  if(menu){
  dog.rotation.y=-.61+.075*sin(t)+(s.turn||0)
  desired.set(v-1.32+.21*sin(t*.32),1.10+.035*cos(t*.46),3.38+Math.max(0,1-a)*1.8)
  targetPoint.set(v-(a>1.08?1.32:-.045),a>1.08?.875:.47,0)
  }else{
- desired.set(track(d-gap)+x*(a<.84?.8:.65),2.26+y*.34+.029*sin(step*2),gap-d)
+ const rise=eyeLevel(d)-eyeLevel(d-gap)
+ desired.set(track(d-gap)+x*(a<.84?.8:.65)-motion*.19*bank,
+  eyeLevel(d)-rise*.72+2.26+y*.39+motion*(.021*sin(step*2)-.29*duck-.102*fall-.16*tunnel+.09*bank*bank),gap-d)
  let tx=v+x*.39+(track(d+6)-v)*.8
  if(a<.84){
  let aim=v+x*(1-.38*a)
  tx=aim+(aim-desired.x)*5.8/gap
  }
- targetPoint.set(tx,.89+y*.26,-d-5.8)
+ targetPoint.set(tx,eyeLevel(d)+.89+(eyeLevel(d+5.8)-eyeLevel(d))*.68+y*.27-motion*.12*duck,-d-5.8)
  }
- let fov=menu?43:boost?74:61
+ let fov=menu?43:61+motion*((boost?10:0)+2.35*duck+1.4*y+2*tunnel)
  let k=dt===0?1:1-Math.exp(-dt*12)
  dog.updateMatrixWorld(true)
  feet.forEach((f,i)=>{
  let q=footprint[i]
  pawPos.set(0,0,.026).applyMatrix4(f.matrixWorld)
- q.position.set(pawPos.x,.018,pawPos.z);q.material.opacity=Math.max(0,1.12-3.3*pawPos.y)
+ const ground=height(-pawPos.z)
+ q.position.set(pawPos.x,ground+.018,pawPos.z);q.material.opacity=Math.max(0,1.12-3.3*(pawPos.y-ground))
  })
  camera.position.lerp(desired,k)
  if(!menu&&a<.84){
@@ -400,14 +500,16 @@ export function render(s,t,dt,menu=false){
  targetPoint.x=aim+(aim-camera.position.x)*5.8/Math.max(1,camera.position.z+d)
  }
  camera.fov+=(fov-camera.fov)*k;camera.updateProjectionMatrix();camera.lookAt(targetPoint)
+ if(!menu)camera.rotateZ(motion*Math.max(-.028,Math.min(.028,-.033*bank)))
  sky.position.set(camera.position.x,36,camera.position.z)
  sky.rotation.y=angle(d)+.12*sin(d*.02)
  for(let i=0;i<660;i++){
  let h=(i*.397+t*12)%9,dx=v+(i*3.47)%17-8+h*.08,z=6-((i*5.47-d%26+26)%26)-d,j=i*6
- drops[j]=dx;drops[j+1]=9-h;drops[j+2]=z;drops[j+3]=dx+.024;drops[j+4]=8.71-h;drops[j+5]=z
+ if(covered(-z)){drops.fill(0,j,j+6);continue}
+ drops[j]=dx;drops[j+1]=floorY+9-h;drops[j+2]=z;drops[j+3]=dx+.024;drops[j+4]=floorY+8.71-h;drops[j+5]=z
  }
  rainGeo.attributes.position.needsUpdate=true
- mirror.copy(camera);mirror.position.y*=-1;mirror.lookAt(targetPoint.x,-targetPoint.y,targetPoint.z)
+ mirror.copy(camera);mirror.position.y=2*floorY-camera.position.y;mirror.lookAt(targetPoint.x,2*floorY-targetPoint.y,targetPoint.z)
  town.visible=rain.visible=shadow.visible=false
  renderer.setRenderTarget(target);renderer.render(scene,mirror)
  town.visible=rain.visible=shadow.visible=true
@@ -463,7 +565,7 @@ function obstacle(kind){
 let library={coin:token}
 items.forEach((o,i)=>{
  let m=(library[o.type]??=obstacle(o.type)).clone()
- m.position.set(track(o.d)+1.8*o.lane,o.y||0,-o.d);m.rotation.y=angle(o.d);m.visible=false
+ m.position.set(track(o.d)+1.8*o.lane,height(o.d)+(o.y||0),-o.d);m.rotation.y=angle(o.d);m.visible=false
  route.push(m);scene.add(m)
 })
 const leafGeo=new T.PlaneGeometry(.123,.069),leaves=new T.InstancedMesh(leafGeo,new T.MeshLambertMaterial({side:T.DoubleSide}),90)
@@ -481,7 +583,7 @@ for(let j=0;j<14;j++){
 function life(s,t,menu){
  for(let j=0;j<90;j++){
  let d=s.d-3+((j*7.831+50-(s.d%50))%50),h=(j*3.47+8-t*.86%8)%8
- leaf.position.set(track(d)+4.82*sin(j*11.4)+.74*sin(t+j),8-h,-d)
+ leaf.position.set(track(d)+4.82*sin(j*11.4)+.74*sin(t+j),height(d,true)+8-h,-d)
  leaf.rotation.set(t*2+j,sin(t+j),t+j);leaf.scale.setScalar(1);leaf.updateMatrix()
  leaves.setMatrixAt(j,leaf.matrix)
  }
@@ -490,7 +592,7 @@ function life(s,t,menu){
  if(spray.visible){
  for(let j=0;j<52;j++){
  let f=(j*.147+t*3.61)%1,a=j%2?1:-1
- leaf.position.set(track(s.d)+s.x+a*(.13+f*(.2+.65*sin(j*12.44))),.045+f*(1-f)*(.46+.76*(j%7)/7),-s.d+.34+f*(.65+(j%8)*.21))
+ leaf.position.set(track(s.d)+s.x+a*(.13+f*(.2+.65*sin(j*12.44))),height(s.d)+.045+f*(1-f)*(.46+.76*(j%7)/7),-s.d+.34+f*(.65+(j%8)*.21))
  leaf.rotation.set(f*2,0,-a*.5);leaf.scale.set(.55,1.52,.62).multiplyScalar(1-f*.63);leaf.updateMatrix();spray.setMatrixAt(j,leaf.matrix)
  }
  spray.instanceMatrix.needsUpdate=true
@@ -510,7 +612,7 @@ function course(s,t){
  let o=items[i],z=o.d-s.d
  m.visible=z<65&&z>(o.type==='coin'?-1.1:-1.25)&&!s.taken.has(i)
  if(m.visible&&o.type==='coin'){
- m.position.y=o.y+sin(t*3+o.d)*.04;m.rotation.y=angle(o.d)+.67*sin(t*3+o.d*.31)
+ m.position.y=height(o.d)+o.y+sin(t*3+o.d)*.04;m.rotation.y=angle(o.d)+.67*sin(t*3+o.d*.31)
  }
  })
 }

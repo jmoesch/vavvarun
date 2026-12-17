@@ -26,4 +26,21 @@ input(sprint,'boost')
 assert.deepEqual([sprint.energy,sprint.boost],[0,4.2])
 for(let i=0;i<42;i++)advance(sprint,.1,()=>{})
 assert.deepEqual([sprint.hp,sprint.energy],[3,25])
+import {height,stairs,track} from './race.js'
+const actions=[],capture=k=>actions.push(k),dog=initial()
+for(let key of ['up','up','up','down']){input(dog,key,capture);advance(dog,.05,capture)}
+advance(dog,.3,capture)
+assert.deepEqual(actions,['jump','double','dive','land'])
+const run=initial(true),sounds=[]
+while(!run.ended)advance(run,.02,k=>sounds.push(k))
+for(const key of ['jump','land','duck'])console.log(key,sounds.filter(k=>k===key).length)
+assert.equal(sounds.filter(k=>k==='jump').length,sounds.filter(k=>k==='land').length)
+assert.ok(sounds.includes('duck'))
+for(const [a,n,r] of stairs)assert.ok(Math.abs(height(a+n)-height(a)-n*r)<1e-6)
+for(let i=0;i<finish*100;i++){
+ const d=i/100
+ assert.ok(Math.abs(height(d)-height(d,true))<.081)
+ assert.ok(Math.abs(track(d+.01)-track(d))<.007)
+ if((d>=230&&d<=330)||d>=410)assert.ok(Math.abs(height(d))<1e-6)
+}
 console.log('OK')

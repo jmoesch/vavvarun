@@ -24,10 +24,10 @@ for(let [d,lane,type] of gates){
 items.push({type:'finish',d:finish,lane:0})
 items.sort((a,b)=>a.d-b.d)
 export function initial(auto=false,d=0){return {auto,d,x:0,lane:0,y:0,vy:0,jumps:0,slide:0,land:0,step:0,hp:3,boost:0,inv:0,energy:0,coins:0,time:0,hits:0,ended:false,index:0,taken:new Set(),flash:0}}
-export function input(s,k){
+export function input(s,k,event=()=>{}){
  if(k==='left'||k==='right')s.lane=Math.min(1,Math.max(-1,s.lane+(k==='left'?-1:1)))
- if(k==='up'&&s.jumps<2){s.vy=s.jumps===0?9.25:7;s.jumps++;s.slide=0}
- if(k==='down'){s.vy=-15;s.slide=.81}
+ if(k==='up'&&s.jumps<2){s.vy=s.jumps===0?9.25:7;s.jumps++;s.slide=0;event(s.jumps===1?'jump':'double')}
+ if(k==='down'){if(!s.slide)event(s.y>0?'dive':'duck');s.vy=-15;s.slide=.81}
  if(k==='boost'&&s.energy>=100&&!s.boost){s.energy=0;s.boost=4.2}
 }
 export function tick(s,dt,event){
@@ -40,15 +40,15 @@ export function tick(s,dt,event){
  let [d,l,k]=next
  if(d-s.d<12)s.lane=l
  if(d-s.d<3.6&&d>s.d){
- if(k==='jump'&&!s.jumps)input(s,'up')
- if(k==='slide'&&!s.slide)input(s,'down')
+ if(k==='jump'&&!s.jumps)input(s,'up',event)
+ if(k==='slide'&&!s.slide)input(s,'down',event)
  }
  }
  }
  for(let k of ['inv','boost','slide','flash','land'])s[k]=Math.max(0,s[k]-dt)
  s.x+=Math.sign(s.lane*1.8-s.x)*Math.min(11.9*dt,Math.abs(s.lane*1.8-s.x))
  s.vy-=24*dt;s.y+=s.vy*dt
- if(s.y<=0){if(s.jumps)s.land=.19;s.y=0;s.vy=0;s.jumps=0}
+ if(s.y<=0){if(s.jumps){s.land=.19;event('land')};s.y=0;s.vy=0;s.jumps=0}
  s.d+=v*dt;s.time+=dt;s.step+=v*dt*1.74
  while(s.index<items.length&&items[s.index].d<=s.d+.15){
  let i=s.index++,o=items[i]
@@ -82,4 +82,25 @@ export function advance(s,seconds,event){
   seconds-=dt
  }
  return true
+}
+
+// Collision heights are relative to the road. Distances are route stations.
+export const stairs=[[90,10,.16],[180,10,-.16],[340,10,.16],[390,10,-.16]]
+const ramps=[[70,90,1.4],[110,140,2.4],[150,170,-1.6],[190,220,-2.2],
+ [330,340,.8],[350,370,1.8],[370,390,-1.8],[400,410,-.8]]
+const unit=x=>Math.max(0,Math.min(1,x))
+export function height(d,smooth=false){
+ let y=0
+ for(const [a,b,rise] of ramps)y+=rise*unit((d-a)/(b-a))
+ for(const [a,n,rise] of stairs){
+  let x=n*unit((d-a)/n)
+  y+=rise*(smooth?x:Math.floor(x)+unit((x%1-.46)/.08))
+ }
+ return y
+}
+export function track(d){
+ let x=4.8*Math.sin(d*.046)+3.5*Math.sin(d*.027+.3)+1.2*Math.sin(d*.077)
+ for(const [a,b,offset] of [[60,115,3.8],[115,160,-3.3],[162,222,4.2],[327,375,-4.2],[375,415,3.15]])
+  if(d>a&&d<b)x+=offset*Math.sin(Math.PI*(d-a)/(b-a))**2
+ return x
 }

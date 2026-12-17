@@ -1,14 +1,14 @@
-# Chihuahua Run · Stockholm Ultra 3.3
+# Chihuahua Run · Stockholm Ultra 3.4
 
 Separat grafikdemo i Three.js r160. Den innehåller en spelbar bana på 480 meter och en automatisk visning. Den har en enda grafikprofil, Ultra. Startskärmen och automatisk visning använder samma 3D-scen som loppet.
 
 ## Start
 
-Packa upp och ladda upp hela innehållet till samma GitHub Pages-katalog som tidigare Ultra. Ersätt äldre filer och kontrollera att den nya filen dog.js ligger bredvid index.html. Uppdatera även sw.js. Kontrollera efter publicering att startmenyn visar Ultra 3.3. Om en gammal version visas, stäng spelets alla flikar och öppna igen. Sparade rekord ligger kvar i samma webbläsare på samma webbursprung. Ingen serverkod, extern datatjänst eller installation av paket behövs. Vid lokal utveckling kan du köra python -m http.server 8000 i den uppackade katalogen och öppna http://localhost:8000/. För direktstart från disk finns en separat fristående HTML-version med inbäddade resurser.
+Packa upp och ladda upp hela innehållet till samma GitHub Pages-katalog som tidigare Ultra. Ersätt äldre filer och kontrollera att den nya filen effects.js ligger bredvid index.html. Uppdatera även sw.js. Kontrollera efter publicering att startmenyn visar Ultra 3.4. Om en gammal version visas, stäng spelets alla flikar och öppna igen. Sparade rekord ligger kvar i samma webbläsare på samma webbursprung. Ingen serverkod, extern datatjänst eller installation av paket behövs. Vid lokal utveckling kan du köra python -m http.server 8000 i den uppackade katalogen och öppna http://localhost:8000/. För direktstart från disk finns en separat fristående HTML-version med inbäddade resurser.
 
 Använd en modern webbläsare med WebGL 2 och hårdvaruacceleration. Detaljerade reflektioner och efterbehandling gör banan grafiskt krävande. Stående och liggande skärm stöds. Rotation ändrar kameran. Ingen automatisk sänkning av detaljnivån under loppet.
 
-## Hunden i 3.3
+## Hunden i 3.4
 
 Chihuahuan använder ett skelett med 26 ben och ett 3D-nät för päls och kropp som följer skelettets rörelser. Benställningen beräknas utifrån tassarnas målpositioner. Hopp, landning och galopp styr ryggrad, bogar, svans och öron. Hunden andas, flåsar, blinkar och tittar omkring. Modellen är en konstnärlig tolkning.
 

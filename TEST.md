@@ -1,40 +1,37 @@
-# Stockholm Ultra 3.3 | Ändringar och testprotokoll
+# Chihuahua Run | Stockholm Ultra 3.4
 
-17 december 2026. Lokal version för egen publicering på GitHub Pages. Alla 14 filer i den uppladdade 3.2-versionen verifierades mot överlämningens SHA-256-värden innan arbetet började.
+17 december 2026. Utgår från det lokala 3.3-paketet. Publiceras av projektägaren.
 
-## Ändringar
+## Ljud och styrning
 
-- Stortorget och Skeppsbron har fått sammantaget elva fotgängare och två cyklister med rörliga leder. En motorbåt med stiliserat svall passerar på vattnet. Figurerna tillhör miljön och påverkar inte kollisionerna.
-- Korta syntetiska ljud för tassar, vind och vatten kompletterar mynt och målgång. Samma ljudknapp styr allt.
-- Klockan räknar aktiva bildintervall i fysiksteg om högst 10 ms. Målgången räknas vid passagen av mållinjen. Ett enskilt avbrott över 500 ms utlöser paus och hela avbrottet undantas. Paus och nedräkning ingår inte. Mycket långsamma enheter kan därför behöva fortsätta manuellt.
-- Meny under ett pausat manuellt lopp kräver bekräftelse. Visningen kan avslutas direkt. Lagrade rekord läses om vid målgång och skrivningen kontrolleras. Samma poängregler och lagringsnycklar som tidigare.
-- Vid laddningsfel, tappad WebGL-kontext eller 45 sekunders väntan visas ett felmeddelande. Försök igen laddar om sidan och återställer inte ett pågående lopp.
-- Distans, myntantal och stadsdelar hämtas från race.js. Återkommande ytor i staden ritas i grupper. Cacheversionen är 3.3.0. Hunden, dess pälsfärger, myntresponsen och den spelbara banan är kvar.
+Hopp har en stigande ton med luftljud. Dubbelhopp har en högre tvådelad accent. Duckning kombinerar ett fallande sus med skrap mot sten. Nedåt i luften ger en snabbare tonförändring. Landning har ett kort dubbelt tassljud. En tredje hopptryckning ger ingen falsk signal. Rörelseljuden hörs även i automatisk visning. Ljudknappen i menyn styr alla ljud. Ljudprovet använder samma funktion i effects.js, utan stadsljud eller mynt.
 
-## Testresultat
+## Bana och kamera
 
-Kör `node test.mjs` i den uppackade katalogen med Node 24 för att upprepa regeltestet. Övriga tester utfördes separat i automatiserad Chromium med SwiftShader på lokal HTTP-server och från disk.
+- Köpmangatan stiger till 5,4 meter över starten. På Österlånggatan bär det utför mot Skeppsbron. Slottsbacken når 4,2 meter innan vägen vänder ner till Strömmen.
+- Fyra trappor med tio steg om 16 cm vardera. Uppför vid 90 och 340 meter, nedför vid 180 och 390. Spelaren följer dem automatiskt. Mässingsräcken, kantsten och ljus markerar trapporna.
+- Två täckta, upplysta valvgångar vid 110 till 120 och 200 till 210 meter. Fem nya böjar längs gatorna.
+- Kameran förutser höjdskillnader och lutar försiktigt i kurvor. Avstånd, höjd och synfält reagerar på valv, hopp, landning, glidning och sprint. Systeminställningen för minskad rörelse dämpar extraeffekterna.
+- Distansen mäts fortfarande längs banans 480 meter. Reglerna räknar höjd relativt vägbanan. Hunden följer en utjämnad lutning och tassarnas mål anpassas till trappstegen. Inga nya knapptryckningar krävs. Rekord och tidigare poängregler behålls.
 
-| Test | Utfall |
+## Lokala tester
+
+Kör node test.mjs med Node 24 för regeltestet. Övriga tester gjordes i automatiserad Chromium 158 med SwiftShader.
+
+| Prov | Resultat |
 |---|---|
-| Ursprungligt demo vid 10 bilder/s | 50,00 sekunder till sista bilden. Spelet rapporterade 44,93. |
-| 3.3 vid 10, 30, 60, 90, 120 och 144 bilder/s | 44,9259 till 44,9263 sekunder aktiv tid. Sista bilden vid 45,00 s för 10 bilder/s. Samtliga nådde 480 m, 125 mynt, tre liv, noll träffar och 8 651 poäng. |
-| Dubbel sprintorder med full energi | En sprint på 4,2 s. Tre liv och 25 ny energi efter 4,2 s. |
-| Hela 3D-visningen | 360 × 202, styrda bildintervall om 499 ms, alla renderingspass aktiva. 125 mynt och 8 651 poäng. |
-| Manuellt läge med automatiserade tangenttryckningar | 480 m, 44,93 s, 125 mynt, rekord 8 651. Omladdning följd av förlust utan styrning gav 64 m, 6,83 s, 10 mynt och oförändrat rekord. Separat demo sparade inget rekord. I dessa flödestester hoppades GPU-ritningen över under själva loppen. |
-| Paus och meny | 600 ms avbrott pausade vid 0 m. Meny gav bekräftelse. Fortsätt, nedräkning och bekräftad omstart provades. |
-| Startfel | Blockerad fasader.png, blockerad race.js samt simulerad WebGL-förlust visade fel och knappen Försök igen. Webbläsaren kan ange huvudmodulens adress när en underliggande modul saknas. |
-| Uppdatering lokalt | 3.2 till 3.3 på samma adress. Gammal versionscache försvann. Röd sobel och rekord 4 321 bevarades online och efter offlineomladdning. Visningen startade offline. |
-| Fristående HTML | Öppnad från disk i 375 × 812 med simulerad pekskärm. Menyn visades och visningen startade. |
+| 10, 30, 60, 90, 120 och 144 bilder/s i regellogiken | Alla nådde 480 m, 125 mynt, tre liv, 8 651 poäng på cirka 44,93 s. |
+| Rörelsehändelser i demon | 11 hopp, 11 landningar och 7 duckningar. Separat test av dubbelhopp, ignorerat tredje hopp och snabb nedgång. |
+| Simulerade svep i 375 × 812 | Ljudkurvor registrerades i Web Audio vid hopp, dubbelhopp, snabb nedgång, landning och duckning. Inga rörelsetoner med ljudet avstängt. |
+| Ljudprov | Fem sekunder, 44,1 kHz mono. Högsta absoluta amplitud 0,315 av 1,0 avrundat uppåt. Avser isolerade effekter. |
+| 3D-visning | Hela loppet i 360 × 202 med 400 ms styrda bildintervall gav 125 mynt och 8 651 poäng. Därefter kompletterades fasaderna vid valven och de nya vyerna kontrollerades separat. |
+| Kameraspårning | I stående 375 × 812 vid simulerade 30 bilder/s låg hundens centrala mätpunkt inom bilden under hela demon. Positionsprov utan GPU-ritning mellan mätpunkterna. |
+| Automatiska tangenttryck i manuellt läge | 8 651 poäng. Rekordet kvar efter omladdning och förlust vid 64 m. GPU-ritning avstängd under dessa regelflöden. |
+| Versionsbyte | Lokal uppgradering 3.3 till 3.4 med röd sobel och rekord 4 321. Båda bevarades vid offlineomladdning och demon startade offline. |
+| Direktstart | Fristående HTML öppnades från disk i stående mobilformat. Meny och start av automatisk visning fungerade. |
 
-## Ritkommandon
+## Inför publicering
 
-Samma 3.3-scen före och efter gruppering av fasader, skyltar och skuggor. Samtliga renderingspass ingår. Vid 4 m minskade antalet från 837 till 550, vid 255 m från 621 till 539 och vid 283 m från 643 till 519. Räknarna mäter ritkommandon, inte verklig bildfrekvens.
+Lägg ZIP-paketets innehåll direkt i katalogen för /vavvarun/. Kontrollera särskilt att effects.js och sw.js följer med. Öppna sidan online, stäng gamla spelflikar och kontrollera Ultra 3.4. Den fristående HTML-filen och ljudprovet behöver inte laddas upp.
 
-## Återstår
-
-Prova på iPhone med Safari och Android med Chrome. Kontrollera svep, sprint, skärmlås, ljudbalans och ryckighet. Mät starttid, median och 95:e percentilen för bildtid, minne och temperatur efter tio minuter. Bedöm särskilt fotsteg, paraplyer, cyklisternas passager och båtens svall i normal hastighet. Figurerna är stiliserade och enstaka överlappningar med gatmöbler kan förekomma. Kampanjen från 2.0 har ännu inte införts.
-
-## Publicering
-
-Packa upp ZIP-filen och lägg innehållet direkt under /vavvarun/ i den publicerade grenen. Ersätt alla spelfiler samtidigt. Öppna sidan online, stäng gamla spelflikar och öppna igen. Kontrollera Ultra 3.3, valt pälsalternativ och eventuellt rekord. Prova därefter rotadressen offline. Den fristående HTML-filen används separat för lokal testning.
+Fysisk iPhone och Android återstår. Bedöm ljudnivåerna mot mynten, hur kameran känns vid snabba spårbyten, tasskontakt på trappsteg, eventuella skärningar i kurvor och prestanda efter längre spel. Reflektioner i backar är en approximation med ett lokalt spegelplan.

@@ -1,3 +1,4 @@
+import {height} from './race.js'
 import * as T from './three.js'
 const {cos,sin,PI,sqrt,abs,pow,min,max,exp,atan2,acos}=Math,TAU=PI*2
 const clamp=(a,b=0,c=1)=>max(b,min(c,a)),lerp=(a,b,t)=>a+(b-a)*t
@@ -300,6 +301,7 @@ export function pose(t,state,home,dt){
  let reach=q<stance?(stance*.5-q)*3.58:-.378*cos(TAU*.5*swing)-.224*sin(TAU*swing)
  let lift=.327*pow(max(0,sin(PI*swing)),1.28)
  let foot=targets[i].set(upper.position.x,.051+run*lift+jump*(fore?.27:.344), (fore?.33:-.36)+(fore?.044:-.038)+run*reach+jump*(fore?.361:-.366)+low*(fore?.52:-.52))
+ if(!home)foot.y+=(1-jump)*(height(d+foot.z)-height(d,true)-foot.z*.44*(height(d+1,true)-height(d-1,true)))
  upper.position.y=0
  let v=foot.clone().applyMatrix4(basis.clone().invert()).sub(upper.position)
  let ankle=fore?-.09+.57*sin(PI*swing)*run+.56*jump:.33-.76*run*sin(PI*swing)-.67*jump

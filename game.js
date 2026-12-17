@@ -1,3 +1,4 @@
+import {motionSound} from './effects.js'
 import {getCoat,setCoat,coats} from './dog.js'
 import {pickupPosition,render,resize,zone,districts} from './city.js'
 import {initial,advance,input,finish,level,score,maxGap} from './race.js'
@@ -22,7 +23,7 @@ function wardrobe(){
 function home(){
  phase='menu';state=initial();auto=false
  ui.className=''
- ui.innerHTML='<section class="hero"><div class="tag">Chihuahua Run &nbsp; / &nbsp; Ultra 3.3</div><h1>'+level.city+'</h1><p>'+level.area+' &nbsp; · &nbsp; '+finish+' m &nbsp; · &nbsp; '+level.light+'</p>'+wardrobe()+'<div class="actions">'+btn('run','Starta loppet &nbsp; →',true)+btn('demo','Visa banan')+'</div>'+(record?'<p>Rekord &nbsp; '+record+' poäng</p>':'')+'</section><div class="links">'+btn('help','Spelguide')+btn('sound',sound?'Ljud på':'Ljud av')+'</div>'
+ ui.innerHTML='<section class="hero"><div class="tag">Chihuahua Run &nbsp; / &nbsp; Ultra 3.4</div><h1>'+level.city+'</h1><p>'+level.area+' &nbsp; · &nbsp; '+finish+' m &nbsp; · &nbsp; '+level.light+'</p>'+wardrobe()+'<div class="actions">'+btn('run','Starta loppet &nbsp; →',true)+btn('demo','Visa banan')+'</div>'+(record?'<p>Rekord &nbsp; '+record+' poäng</p>':'')+'</section><div class="links">'+btn('help','Spelguide')+btn('sound',sound?'Ljud på':'Ljud av')+'</div>'
  render(state,t,0,true)
 }
 function panel(small,title,copy,buttons){
@@ -133,14 +134,13 @@ function action(k){
  if(k==='pause')pause()
  if(k==='resume')resume()
  if(k==='restart'){phase='restart';panel('Starta om','Avbryta loppet?','<p>Resultatet från det pågående loppet försvinner.</p>',btn(auto?'demo':'run','Börja om',true)+btn('resume','Fortsätt'))}
- if(k==='help'){phase='help';panel('Spelguide','Genom stan','<p>Välj pälsfärg på startskärmen. Dra i sidled för att vrida hunden.</p><p>Varje mynt ger 25 poäng och varje hel meter ger 5. Vid målgång får du bonus för tid och kvarvarande liv. Svep åt sidan för att byta spår. Svep upp för hopp, en gång till för dubbelhopp och ner för att glida.</p><p>Hoppa över rött, glid under blått och undvik trälådor. Du har tre liv. Varje 20 mynt ger full sprint med tillfälligt skydd.</p><p>På dator fungerar pilar, WASD och mellanslag. Tryck E eller Skift för sprint och Esc för paus. Samla mynt och nå mål snabbt med liv kvar för fler poäng.</p>',btn('run','Starta',true)+btn('home','Tillbaka'))}
+ if(k==='help'){phase='help';panel('Spelguide','Genom stan','<p>Välj pälsfärg på startskärmen. Dra i sidled för att vrida hunden.</p><p>Varje mynt ger 25 poäng och varje hel meter ger 5. Vid målgång får du bonus för tid och kvarvarande liv. Svep åt sidan för att byta spår. Svep upp för hopp, en gång till för dubbelhopp och ner för att glida.</p><p>Hunden följer trapporna automatiskt. Hoppa över rött, glid under blått och undvik trälådor. Du har tre liv. Varje 20 mynt ger full sprint med tillfälligt skydd.</p><p>På dator fungerar pilar, WASD och mellanslag. Tryck E eller Skift för sprint och Esc för paus. Samla mynt och nå mål snabbt med liv kvar för fler poäng.</p>',btn('run','Starta',true)+btn('home','Tillbaka'))}
  if(k==='boost')move(k)
 }
 function move(k){
  if(phase!=='run'||auto)return
- if(k==='up')ping(320)
  if(k==='boost'&&state.energy===100)ping(145,.58,.1)
- input(state,k)
+ input(state,k,fx)
 }
 ui.onclick=e=>{if(window.gameFailed)return;let b=e.target.closest('button');if(b)action(b.dataset.act)}
 let turn
@@ -165,6 +165,7 @@ onkeydown=e=>{if(window.gameFailed)return;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 onresize=()=>{resize();render(state,t,0,phase==='menu'||phase==='help')}
 function fx(a){
+ if(sound&&audio&&['jump','double','duck','dive','land'].includes(a))motionSound(audio,a)
  if(a==='coin')reward()
  if(a==='hit')ping(89,.42,.13)
  if(a==='win')[523,659,784,1047].forEach((f,i)=>ping(f,.4,.06,i*.11))
